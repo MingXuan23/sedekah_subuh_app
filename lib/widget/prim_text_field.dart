@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:prim_derma_app/widget/style.dart';
 
 class PrimTextField extends StatefulWidget {
   const PrimTextField({
@@ -37,18 +36,16 @@ class _PrimTextFieldState extends State<PrimTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.only(bottom: 2),
           child: Text(
             widget.field,
-            style: TextStyle(
-              color: PRIMARY_BLUE,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
+            style: tt.bodyMedium!.copyWith(fontWeight: FontWeight.w500),
           ),
         ),
         TextFormField(
@@ -62,12 +59,13 @@ class _PrimTextFieldState extends State<PrimTextField> {
             suffixIcon: widget.isObscureText
                 ? IconButton(
                     icon: Icon(
-                      _obscured ? Icons.visibility_off : Icons.visibility,
+                      _obscured
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
                     ),
                     onPressed: () => setState(() => _obscured = !_obscured),
                   )
                 : null,
-            border: const OutlineInputBorder(),
           ),
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
@@ -79,7 +77,7 @@ class _PrimTextFieldState extends State<PrimTextField> {
             return widget.validator?.call(value);
           },
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
       ],
     );
   }

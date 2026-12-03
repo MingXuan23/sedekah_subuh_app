@@ -2,13 +2,14 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:prim_derma_app/bloc/auth/login/login_bloc.dart';
 import 'package:prim_derma_app/bloc/auth/register/register_bloc.dart';
 import 'package:prim_derma_app/bloc/derma/derma_bloc.dart';
 import 'package:prim_derma_app/bloc/info/info_bloc.dart';
 import 'package:prim_derma_app/firebase_options.dart';
 import 'package:prim_derma_app/models/user.dart';
-
+import 'package:prim_derma_app/pages/theme/app_theme.dart';
 import 'package:prim_derma_app/pages/widget_tree/start_page.dart';
 import 'package:prim_derma_app/repo/derma_repo.dart';
 import 'package:prim_derma_app/repo/info_repo.dart';
@@ -20,16 +21,15 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-
   FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
   var token = await _firebaseMessaging.getToken();
   User.device_token = token;
-
-  NotificationSettings notificationSettings =
-      await _firebaseMessaging.requestPermission();
+  await _firebaseMessaging.requestPermission();
 
   final notificationService = NotificationService();
   await notificationService.init();
+
+  await initializeDateFormatting('ms_MY');
 
   runApp(const MyApp(
     home: StartPage(),
@@ -57,17 +57,15 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
           title: 'Sedekah Subuh',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-            useMaterial3: true,
-          ),
+          theme: AppTheme.defaultTheme,
           home: UpgradeAlert(
-              showIgnore: false,
-              showLater: false,
-              showReleaseNotes: false,
-              shouldPopScope: () => false,
-              upgrader: Upgrader(),
-              child: home)),
+            showIgnore: false,
+            showLater: false,
+            showReleaseNotes: false,
+            shouldPopScope: () => false,
+            upgrader: Upgrader(),
+            child: home,
+          )),
     );
   }
 }

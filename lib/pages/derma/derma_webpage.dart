@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:prim_derma_app/models/derma.dart';
-import 'package:prim_derma_app/widget/style.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class DonateWebView extends StatefulWidget {
@@ -12,15 +11,16 @@ class DonateWebView extends StatefulWidget {
   final String token;
   final Derma derma;
 
-  @override
-  const DonateWebView(
-      {super.key,
-      required this.desc,
-      required this.donation_id,
-      required this.token,
-      required this.derma});
+  const DonateWebView({
+    super.key,
+    required this.desc,
+    required this.donation_id,
+    required this.token,
+    required this.derma,
+  });
 
-  _DonateWebViewState createState() => _DonateWebViewState();
+  @override
+  State<DonateWebView> createState() => _DonateWebViewState();
 }
 
 class _DonateWebViewState extends State<DonateWebView> {
@@ -33,14 +33,16 @@ class _DonateWebViewState extends State<DonateWebView> {
       return true;
     }
 
-    if (url.contains('directpayIndex') ||  url.contains('directpay.my/pay')) {
+    if (url.contains('directpayIndex') || url.contains('directpay.my/pay')) {
       listenReceipt = true;
       setState(() {});
     } else if (url.contains('/derma')) {
       Navigator.of(context).pop();
       return false;
     }
-    return url.contains('directpayIndex') || url.contains('sumbangan') || url.contains('directpay.my/pay');
+    return url.contains('directpayIndex') ||
+        url.contains('sumbangan') ||
+        url.contains('directpay.my/pay');
   }
 
   bool listenReceiptUrl(String url) {
@@ -61,37 +63,17 @@ class _DonateWebViewState extends State<DonateWebView> {
     return await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        titlePadding:
-            EdgeInsets.zero, // Remove default padding around the title
-        title: Container(
-          decoration: BoxDecoration(
-              borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(24), topRight: Radius.circular(24)),
-              color: SECONDARY_TEAL),
-          //color: Colors.red, // Set the background color to red
-          padding: const EdgeInsets.all(24.0), // Add padding inside the title
-          child: Text(
-            'Transaksi Anda Akan Gagal!',
-            style: TextStyle(
-              fontSize: 18,
-              color: Colors.white, // Set the text color to white
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        content: Text(
-          'Adakah anda pasti ingin meninggalkan halaman ini?',
-          textAlign: TextAlign.justify,
-          style: TextStyle(fontSize: 16),
-        ),
+        title: const Text('Transaksi Anda Akan Gagal!'),
+        content:
+            const Text('Adakah anda pasti ingin meninggalkan halaman ini?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('Teruskan Transaksi'),
+            child: const Text('Teruskan Transaksi'),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('Keluar'),
+            child: const Text('Keluar'),
           ),
         ],
       ),
@@ -165,7 +147,7 @@ class _DonateWebViewState extends State<DonateWebView> {
       margin: const EdgeInsets.all(8),
       child: ElevatedButton(
           onPressed: continueTransaction,
-          style: ElevatedButton.styleFrom(backgroundColor: SECONDARY_GREEN),
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.green[300]!),
           child: Container(
             width: MediaQuery.of(context).size.width * 0.6,
             //margin: EdgeInsets.all(5),
@@ -185,6 +167,8 @@ class _DonateWebViewState extends State<DonateWebView> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     return PopScope(
       canPop: false, //When false, blocks the current route from being popped.
       onPopInvoked: (didPop) async {
@@ -210,20 +194,28 @@ class _DonateWebViewState extends State<DonateWebView> {
             if (readTermAndCond) continueButton(),
             Container(
               width: double.infinity,
-              decoration: BoxDecoration(color: HIGHLIGHT_TEXT_COLOR),
+              decoration: BoxDecoration(color: cs.primary),
               child: Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: (listenReceipt)
+                      // ? continueButton()
                       ? const Text(
                           'Jangan Tutup App ini Semasa Transaksi Anda Sedang Dijalankan',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: Colors.white, fontWeight: FontWeight.bold),
                         )
-                      : PrimButton(
-                          text: 'Kembali',
-                          color: HIGHLIGHT_TEXT_COLOR,
-                          onPressed: () {
+                      : GestureDetector(
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8.0),
+                            child: Text(
+                              'Kembali',
+                              textAlign: TextAlign.center,
+                              style:
+                                  TextStyle(fontSize: 18, color: Colors.white),
+                            ),
+                          ),
+                          onTap: () {
                             Navigator.of(context).pop();
                           },
                         )),

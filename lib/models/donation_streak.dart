@@ -1,5 +1,3 @@
-import 'dart:ffi';
-
 class DonationStreak {
   final int currentStreak;
   final bool streakToday;

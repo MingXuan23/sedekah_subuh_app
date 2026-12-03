@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 
 Future<String?> showDermaActionSheet(
     BuildContext context, List<String> options) async {
@@ -9,17 +8,19 @@ Future<String?> showDermaActionSheet(
       actions: options
           .map(
             (text) => CupertinoActionSheetAction(
+              isDestructiveAction: false,
+              onPressed: () {
+                Navigator.pop(context, text);
+              },
               child: Text(
                 text,
                 style: TextStyle(
                     color: text == 'Derma Tanpa Nama'
                         ? const Color.fromARGB(255, 255, 95, 95)
-                        : null),
+                        : null,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500),
               ),
-              isDestructiveAction: false,
-              onPressed: () {
-                Navigator.pop(context, text);
-              },
             ),
           )
           .toList(),

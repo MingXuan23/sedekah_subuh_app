@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:prim_derma_app/bloc/auth/register/register_bloc.dart';
 import 'package:prim_derma_app/widget/loading_widget.dart';
 import 'package:prim_derma_app/widget/prim_text_field.dart';
-import 'package:prim_derma_app/widget/style.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -52,8 +51,20 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: PrimAppBar('Daftar'),
+      appBar: AppBar(
+        title: const Text('Daftar'),
+        scrolledUnderElevation: 0,
+        shape: const Border(
+          bottom: BorderSide(
+            color: Colors.black26,
+            width: 1,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: BlocListener<RegisterBloc, RegisterState>(
           listener: (context, state) {
@@ -88,7 +99,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
                 child: SingleChildScrollView(
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.only(
+                        top: 12, bottom: 16, left: 16, right: 16),
                     child: Column(
                       children: [
                         Form(
@@ -97,18 +109,25 @@ class _RegisterPageState extends State<RegisterPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                Text(
+                                  'Isi maklumat anda untuk mula bersedekah bersama komuniti kami.',
+                                  style: tt.bodyMedium!.copyWith(
+                                      height: 1.2,
+                                      color: cs.primary.withAlpha(200)),
+                                ),
+                                const SizedBox(height: 12),
                                 PrimTextField(
                                   controller: _nameController,
                                   field: 'Nama Penuh',
                                   hintText: 'Masukkan Nama Penuh Anda',
-                                  icon: Icons.person,
+                                  icon: Icons.person_outline,
                                   inputType: TextInputType.text,
                                 ),
                                 PrimTextField(
                                   controller: _emailController,
                                   field: 'Emel (Tidak Wajib)',
                                   hintText: 'Contoh: nama@gmail.com',
-                                  icon: Icons.email,
+                                  icon: Icons.email_outlined,
                                   inputType: TextInputType.emailAddress,
                                   isRequired: false,
                                   validator: (v) =>
@@ -132,14 +151,14 @@ class _RegisterPageState extends State<RegisterPage> {
                                   controller: _phoneController,
                                   field: 'No Telefon',
                                   hintText: 'Contoh: 0123456789',
-                                  icon: Icons.phone,
+                                  icon: Icons.phone_outlined,
                                   inputType: TextInputType.phone,
                                 ),
                                 PrimTextField(
                                   controller: _passwordController,
                                   field: 'Kata Laluan',
                                   hintText: 'Masukkan kata laluan',
-                                  icon: Icons.lock,
+                                  icon: Icons.lock_outline,
                                   inputType: TextInputType.visiblePassword,
                                   isObscureText: true,
                                   validator: (v) =>
@@ -151,7 +170,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                   controller: _confirmPasswordController,
                                   field: 'Sahkan Kata Laluan',
                                   hintText: 'Masukkan semula kata laluan',
-                                  icon: Icons.lock,
+                                  icon: Icons.lock_outline,
                                   inputType: TextInputType.visiblePassword,
                                   isObscureText: true,
                                   customErrorMessage:
@@ -161,32 +180,29 @@ class _RegisterPageState extends State<RegisterPage> {
                                           ? null
                                           : 'Kata laluan tidak sepadan',
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 8),
                                 PasswordRequirements(
                                   passwordController: _passwordController,
                                   confirmPasswordController:
                                       _confirmPasswordController,
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 8),
                                 Align(
                                   alignment: AlignmentDirectional.center,
                                   child: Text(
                                     'Dengan mengklik Daftar, anda bersetuju dengan Terma PRIM.',
-                                    style: hintTextStyle(),
+                                    style: tt.labelSmall,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 2),
                                 BlocBuilder<RegisterBloc, RegisterState>(
                                   builder: (context, state) => SizedBox(
-                                    width: double.infinity,
-                                    child: PrimButton(
-                                      text: 'Daftar',
-                                      color: SECONDARY_GREEN,
-                                      onPressed: state is RegisterLoading
-                                          ? null
-                                          : _submitRegisterForm,
-                                    ),
-                                  ),
+                                      width: double.infinity,
+                                      child: ElevatedButton(
+                                          onPressed: state is RegisterLoading
+                                              ? null
+                                              : _submitRegisterForm,
+                                          child: const Text('Daftar'))),
                                 ),
                               ],
                             )),
@@ -252,7 +268,7 @@ class PasswordRequirements extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: const Color(0xFFECEEFA),
             borderRadius: BorderRadius.circular(16),
@@ -287,6 +303,7 @@ class _RuleItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const green = Color(0xFF2E9E5B);
+    final tt = Theme.of(context).textTheme;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -305,7 +322,7 @@ class _RuleItem extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: hintTextStyle().copyWith(
+              style: tt.labelSmall!.copyWith(
                 color: isMet ? green : null,
               ),
             ),

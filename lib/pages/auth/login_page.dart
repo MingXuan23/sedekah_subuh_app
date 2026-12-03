@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:prim_derma_app/bloc/auth/login/login_bloc.dart';
@@ -6,8 +5,6 @@ import 'package:prim_derma_app/models/user.dart';
 import 'package:prim_derma_app/pages/auth/register_page.dart';
 import 'package:prim_derma_app/repo/env_variable.dart';
 import 'package:prim_derma_app/widget/prim_text_field.dart';
-
-import 'package:prim_derma_app/widget/style.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LoginPage extends StatefulWidget {
@@ -59,8 +56,9 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+
     return Scaffold(
-      appBar: PrimAppBar('Login'),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -82,11 +80,29 @@ class _LoginPageState extends State<LoginPage> {
                           mainAxisAlignment: MainAxisAlignment.start,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Image.asset(
-                              'lib/assets/sedekahsubuh_logo.png',
-                              width: 200,
-                              height: 200,
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 20.0),
+                              child: Image.asset(
+                                'lib/assets/sedekahsubuh_logo.png',
+                                width: 180,
+                                height: 180,
+                              ),
                             ),
+                            Text(
+                              'SELAMAT KEMBALI',
+                              textAlign: TextAlign.center,
+                              style: tt.titleLarge,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(0.0, 4, 0, 16),
+                              child: Text(
+                                'Mulakan pagi dengan kebaikan',
+                                textAlign: TextAlign.center,
+                                style: tt.headlineSmall!.copyWith(height: 1),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
                             PrimTextField(
                               controller: _emailController,
                               field: 'Emel/IC No',
@@ -94,6 +110,7 @@ class _LoginPageState extends State<LoginPage> {
                               icon: Icons.email,
                               inputType: TextInputType.emailAddress,
                             ),
+                            const SizedBox(height: 4),
                             PrimTextField(
                               controller: _passwordController,
                               field: 'Kata Laluan',
@@ -102,18 +119,14 @@ class _LoginPageState extends State<LoginPage> {
                               inputType: TextInputType.visiblePassword,
                               isObscureText: true,
                             ),
-                            const SizedBox(height: 28),
-                            PrimButton(
-                              text: 'Log In',
-                              color: SECONDARY_GREEN,
-                              onPressed: _submitForm,
-                            ),
                             const SizedBox(height: 16),
-                            PrimButton(
-                              text: 'Teruskan Dalam Web',
-                              color: PRIMARY_GREY,
-                              onPressed: openPrimWeb,
-                            ),
+                            ElevatedButton(
+                                onPressed: _submitForm,
+                                child: const Text('Log Masuk')),
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                                onPressed: openPrimWeb,
+                                child: const Text('Teruskan Dalam Web')),
                             Align(
                               child: TextButton(
                                 onPressed: () async {
@@ -145,7 +158,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 ),
                               ),
-                            )
+                            ),
                           ],
                         ),
                       ),

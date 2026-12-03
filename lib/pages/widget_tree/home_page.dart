@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:prim_derma_app/pages/derma/derma_page.dart';
-import 'package:prim_derma_app/pages/info/code_info_page.dart';
 import 'package:prim_derma_app/pages/info/info_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -17,21 +16,36 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
-       
         index: HomePage.selectedTab,
-         children:  [DermaPage(), InfoPage()],
+        children: const [DermaPage(), InfoPage()],
       ),
-      bottomNavigationBar:  BottomNavigationBar(
-        items: const [
-           BottomNavigationBarItem(
-              icon:  Icon(Icons.favorite_rounded), label: 'Derma'),
-          BottomNavigationBarItem(icon:  Icon(Icons.info_rounded), label: 'Info')
-        ],
-        currentIndex:  HomePage.selectedTab,
-        onTap: (value) {
-           HomePage.selectedTab = value;
-          setState(() {});
-        },
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Colors.black26, width: 1)),
+        ),
+        child: BottomNavigationBar(
+          items: [
+            BottomNavigationBarItem(
+                icon: Icon(
+                  HomePage.selectedTab == 0
+                      ? Icons.favorite
+                      : Icons.favorite_border_rounded,
+                ),
+                label: 'Derma'),
+            BottomNavigationBarItem(
+                icon: Icon(
+                  HomePage.selectedTab == 1
+                      ? Icons.person
+                      : Icons.person_outline,
+                ),
+                label: 'Profil')
+          ],
+          currentIndex: HomePage.selectedTab,
+          onTap: (value) {
+            HomePage.selectedTab = value;
+            setState(() {});
+          },
+        ),
       ),
     );
   }
