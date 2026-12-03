@@ -1,11 +1,10 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:prim_derma_app/bloc/auth/login/login_bloc.dart';
 import 'package:prim_derma_app/models/user.dart';
+import 'package:prim_derma_app/pages/auth/register_page.dart';
 import 'package:prim_derma_app/repo/env_variable.dart';
-
-import 'package:prim_derma_app/widget/style.dart';
+import 'package:prim_derma_app/widget/prim_text_field.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LoginPage extends StatefulWidget {
@@ -57,82 +56,111 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+
     return Scaffold(
-      appBar: PrimAppBar('Login'),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight,
-                ),
-                child: Container(
-                  // height: double.infinity,
-                  // width: double.infinity,
-                  color: Colors.white,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Image.asset(
-                            'lib/assets/sedekahsubuh_logo.png',
-                            width: 200,
-                            height: 200,
-                          ),
-                          SizedBox(
-                            height: 30,
-                          ),
-                          TextFormField(
-                            controller: _emailController,
-                            decoration: InputDecoration(
-                              labelText: 'Email',
-                              hintText: 'Enter your email',
-                              prefixIcon: Icon(Icons.email),
-                              border: OutlineInputBorder(),
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              child: SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight,
+                  ),
+                  child: Container(
+                    color: Colors.white,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 20.0),
+                              child: Image.asset(
+                                'lib/assets/sedekahsubuh_logo.png',
+                                width: 180,
+                                height: 180,
+                              ),
                             ),
-                            keyboardType: TextInputType.emailAddress,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter your email';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _passwordController,
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              hintText: 'Enter your password',
-                              prefixIcon: Icon(Icons.lock),
-                              border: OutlineInputBorder(),
+                            Text(
+                              'SELAMAT KEMBALI',
+                              textAlign: TextAlign.center,
+                              style: tt.titleLarge,
                             ),
-                            obscureText: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter your password';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 28),
-                          PrimButton(
-                            text: 'Log In',
-                            color: SECONDARY_GREEN,
-                            onPressed: _submitForm,
-                          ),
-                          const SizedBox(height: 16),
-                          PrimButton(
-                            text: 'Teruskan Dalam Web',
-                            color: PRIMARY_GREY,
-                            onPressed: openPrimWeb,
-                          ),
-                        ],
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(0.0, 4, 0, 16),
+                              child: Text(
+                                'Mulakan pagi dengan kebaikan',
+                                textAlign: TextAlign.center,
+                                style: tt.headlineSmall!.copyWith(height: 1),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            PrimTextField(
+                              controller: _emailController,
+                              field: 'Emel/IC No',
+                              hintText: 'Masukkan emel atau IC anda',
+                              icon: Icons.email,
+                              inputType: TextInputType.emailAddress,
+                            ),
+                            const SizedBox(height: 4),
+                            PrimTextField(
+                              controller: _passwordController,
+                              field: 'Kata Laluan',
+                              hintText: 'Masukkan kata laluan anda',
+                              icon: Icons.lock,
+                              inputType: TextInputType.visiblePassword,
+                              isObscureText: true,
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                                onPressed: _submitForm,
+                                child: const Text('Log Masuk')),
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                                onPressed: openPrimWeb,
+                                child: const Text('Teruskan Dalam Web')),
+                            Align(
+                              child: TextButton(
+                                onPressed: () async {
+                                  FocusManager.instance.primaryFocus?.unfocus();
+
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (context) =>
+                                            const RegisterPage()),
+                                  );
+                                  if (!mounted) return;
+                                  initialiseForm();
+                                },
+                                child: const Text.rich(
+                                  TextSpan(
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.w300),
+                                    children: [
+                                      TextSpan(text: 'Belum ada akaun? '),
+                                      TextSpan(
+                                        text: 'Daftar',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          decoration: TextDecoration.underline,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

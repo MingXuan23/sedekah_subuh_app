@@ -1,18 +1,15 @@
 import 'dart:math';
-
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:prim_derma_app/bloc/auth/login/login_bloc.dart';
 import 'package:prim_derma_app/bloc/derma/derma_bloc.dart';
 import 'package:prim_derma_app/models/derma.dart';
 import 'package:prim_derma_app/models/user.dart';
 import 'package:prim_derma_app/pages/derma/derma_function.dart';
 import 'package:prim_derma_app/pages/derma/derma_webpage.dart';
+import 'package:prim_derma_app/pages/theme/app_theme.dart';
 import 'package:prim_derma_app/service/notification_service.dart';
-
-import 'package:prim_derma_app/widget/style.dart';
 
 class DermaPage extends StatefulWidget {
   const DermaPage({super.key});
@@ -31,6 +28,14 @@ class _DermaPageState extends State<DermaPage> {
   final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
 
+  String _timeOfDay() {
+    final h = DateTime.now().hour;
+    if (h >= 19 || h < 5) return 'Malam';
+    if (h < 12) return 'Pagi';
+    if (h < 14) return 'Tengah Hari';
+    return 'Petang';
+  }
+
   String _selectedType = '';
   late ScrollController _scrollController;
 
@@ -44,8 +49,6 @@ class _DermaPageState extends State<DermaPage> {
       _baseDermaList = dermaList;
     } else {
       _baseDermaList = _filterByDonationType(selectedType);
-      // tempDermaList =
-      //     dermaList.where((x) => x.donationType == selectedType).toList();
     }
     _applySearchFilters();
   }
@@ -58,17 +61,8 @@ class _DermaPageState extends State<DermaPage> {
     setState(() {});
   }
 
-  void _animateScroll() {
-    _scrollController.animateTo(
-      _scrollController.position.maxScrollExtent, // Scroll to the end
-      duration: const Duration(seconds: 5), // Duration of the animation
-      curve: Curves.easeInOut, // Animation curve
-    );
-  }
-
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _scrollController = ScrollController();
     retrieveDermaHistory();
@@ -88,7 +82,6 @@ class _DermaPageState extends State<DermaPage> {
 
   @override
   void dispose() {
-    // TODO: implement dispose
     pendingRandomAnonDonationNotifier.removeListener(_onPendingDonationChanged);
     _scrollController.dispose();
     searchController.removeListener(_onSearchChanged);
@@ -160,13 +153,7 @@ class _DermaPageState extends State<DermaPage> {
           dermaList.sort((a, b) {
             return Random().nextInt(20) - Random().nextInt(20);
           });
-          //headerList = [];
-
-          // Moved logic to Jenis Derma ListBuilder
-          // if (dermaHistoryList.isEmpty) {
-          //   //headerList.insert(0, 'Sejarah Derma Anda');
-          // }
-          selectedType = headerList.isNotEmpty ? headerList[0] : '';
+          selectedType = headerList.isNotEmpty ? 'Semua' : '';
 
           setState(() {});
           _maybeTriggerRandomAnonDonation();
@@ -180,7 +167,273 @@ class _DermaPageState extends State<DermaPage> {
     );
   }
 
-  Widget animatedTypeCard(String type) {
+  Widget _searchBar() {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: TextField(
+        controller: searchController,
+        focusNode: _searchFocusNode,
+        decoration: InputDecoration(
+          hintText: 'Cari derma...',
+          prefixIcon: Icon(Icons.search, color: cs.primary),
+          enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(24),
+              borderSide: BorderSide(
+                color: cs.outline.withAlpha(128),
+              )),
+          suffixIcon: searchController.text.isEmpty
+              ? null
+              : IconButton(
+                  icon: Icon(Icons.close, color: cs.primary),
+                  onPressed: () {
+                    searchController.clear();
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _typeChips() {
+    final hasHistory = dermaHistoryList.isNotEmpty;
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        itemCount: headerList.length + 1 + (hasHistory ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (hasHistory && index == 0) {
+            return _TypeCard(
+              type: 'Sejarah Derma Anda',
+              selected: selectedType == 'Sejarah Derma Anda',
+              onPressed: () =>
+                  setState(() => selectedType = 'Sejarah Derma Anda'),
+            );
+          }
+          if (index == (hasHistory ? 1 : 0)) {
+            return _TypeCard(
+              type: 'Semua',
+              selected: selectedType == 'Semua',
+              onPressed: () => setState(() => selectedType = 'Semua'),
+            );
+          }
+          final headerIndex = index - 1 - (hasHistory ? 1 : 0);
+          return _TypeCard(
+            type: headerList[headerIndex],
+            selected: selectedType == headerList[headerIndex],
+            onPressed: () =>
+                setState(() => selectedType = headerList[headerIndex]),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget body() {
+    final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _searchFocusNode.unfocus(),
+      child: Scaffold(
+        body: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              pinned: true,
+              automaticallyImplyLeading: false,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              foregroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              scrolledUnderElevation: 0,
+              toolbarHeight: 64,
+              expandedHeight: 160,
+              titleSpacing: 20,
+              shape: const RoundedRectangleBorder(side: BorderSide.none),
+              title: Row(
+                children: [
+                  Image.asset('lib/assets/sedekahsubuh_logo.png', height: 36),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'SEDEKAH\nSUBUH',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        height: 1.1,
+                        color: Colors.white),
+                  ),
+                  const Spacer(),
+                  Text(
+                    DateFormat('EEEE, d MMM', 'ms_MY').format(DateTime.now()),
+                    style: const TextStyle(fontSize: 13, color: Colors.white70),
+                  ),
+                ],
+              ),
+              flexibleSpace: Container(
+                decoration: const BoxDecoration(
+                  color: AppTheme.seed,
+                  borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(36),
+                    bottomRight: Radius.circular(36),
+                  ),
+                ),
+                child: FlexibleSpaceBar(
+                  collapseMode: CollapseMode.pin,
+                  background: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 16, 16),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Selamat ${_timeOfDay()}',
+                              style: tt.bodyMedium!.copyWith(
+                                color: const Color(0xFFDAB05C),
+                                fontWeight: FontWeight.w500,
+                              )),
+                          Text('Jom Derma',
+                              style: tt.headlineLarge!.copyWith(
+                                color: Colors.white,
+                                fontSize: 32,
+                              )),
+                          const SizedBox(height: 2),
+                          Text(
+                              'Satu kebaikan kecil untuk ${_timeOfDay().toLowerCase()} yang bermakna',
+                              style: tt.labelSmall!.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w400,
+                              )),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _PinnedHeaderDelegate(
+                height: 176,
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Jenis Derma',
+                              style: tt.titleLarge!.copyWith(fontSize: 20)),
+                          Text(
+                            '${tempDermaList.length} kempen',
+                            style: tt.labelLarge!.copyWith(
+                              color: cs.onSurfaceVariant.withAlpha(128),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      _typeChips(),
+                      const SizedBox(height: 4),
+                      _searchBar(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (tempDermaList.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Text(
+                    'Tiada hasil jumpai',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey[600],
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                    16, 0, 16, 24 + MediaQuery.of(context).padding.bottom),
+                sliver: SliverList.builder(
+                  itemCount: tempDermaList.length,
+                  itemBuilder: (context, index) {
+                    return _DermaCard(
+                      derma: tempDermaList[index],
+                      onDerma: () async {
+                        _searchFocusNode.unfocus();
+                        var result = await showDermaActionSheet(
+                            context, ['Derma Dengan Nama', 'Derma Tanpa Nama']);
+                        if (result == null) return;
+                        await _startDonation(tempDermaList[index], result);
+                      },
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _PinnedHeaderDelegate({
+    required this.height,
+    required this.color,
+    required this.child,
+  });
+
+  final double height;
+  final Color color;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+      BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return Material(
+      color: color,
+      elevation: overlapsContent ? 2 : 0,
+      shadowColor: Colors.black26,
+      surfaceTintColor: Colors.transparent,
+      child: child,
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _PinnedHeaderDelegate oldDelegate) => true;
+}
+
+class _TypeCard extends StatelessWidget {
+  const _TypeCard({
+    required this.type,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String type;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 1, end: 0),
       duration: const Duration(milliseconds: 500),
@@ -194,248 +447,137 @@ class _DermaPageState extends State<DermaPage> {
           ),
         );
       },
-      child: typeCard(type),
-    );
-  }
-
-  Widget typeCard(String type) {
-    return GestureDetector(
-      onTap: () {
-        // Handle option selection
-        selectedType = type;
-        setState(() {});
-      },
-      child: Card(
-        shadowColor: Colors.black,
-        elevation: 3,
-        color: type == selectedType ? PRIMARY_PURPLE : Colors.white,
-        margin: EdgeInsets.all(8),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Center(
-            child: Text(type,
-                style: TextStyle(
-                    color: type == selectedType
-                        ? Colors.white
-                        : HIGHLIGHT_TEXT_COLOR,
-                    fontWeight: type == selectedType
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                    fontSize: 16)),
+      child: ActionChip(
+        onPressed: onPressed,
+        label: Text(
+          type,
+          style: tt.labelLarge?.copyWith(
+            color: selected ? cs.surface : null,
+            fontFamily: 'serif',
+            fontWeight: FontWeight.w600,
           ),
         ),
+        shape: RoundedRectangleBorder(
+          side: BorderSide(
+              color: selected ? AppTheme.seed : cs.outline.withAlpha(64)),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        backgroundColor:
+            selected ? AppTheme.seed : cs.secondaryContainer.withAlpha(128),
       ),
     );
   }
+}
 
-  Widget searchBar() {
+class _DermaTypeStyle {
+  const _DermaTypeStyle(this.icon);
+  final IconData icon;
+
+  static const _fallback = _DermaTypeStyle(Icons.favorite_outline);
+
+  static const Map<String, _DermaTypeStyle> _byType = {
+    'bina masjid & surau': _DermaTypeStyle(Icons.construction),
+    'ipta / universiti': _DermaTypeStyle(Icons.school_outlined),
+    'tahfiz': _DermaTypeStyle(Icons.menu_book_outlined),
+    'pibg sekolah': _DermaTypeStyle(Icons.groups_outlined),
+    'masjid': _DermaTypeStyle(Icons.mosque_outlined),
+    'ngos': _DermaTypeStyle(Icons.volunteer_activism_outlined),
+    'derma khas': _DermaTypeStyle(Icons.favorite_outline),
+  };
+
+  static _DermaTypeStyle of(String? typeName) {
+    final key = typeName?.trim().toLowerCase() ?? '';
+    return _byType[key] ?? _fallback;
+  }
+}
+
+class _DermaCard extends StatelessWidget {
+  const _DermaCard({required this.derma, this.onDerma});
+
+  final Derma derma;
+  final VoidCallback? onDerma;
+
+  @override
+  Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
-      child: Container(
+    final tt = Theme.of(context).textTheme;
+    final donationIcon = _DermaTypeStyle.of(derma.donationType);
+
+    return Card(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: cs.outline.withAlpha(128)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: cs.surface,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(40),
-              blurRadius: 16,
-              spreadRadius: 0,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: TextField(
-          controller: searchController,
-          focusNode: _searchFocusNode,
-          decoration: InputDecoration(
-            hintText: 'Cari derma...',
-            prefixIcon: Icon(Icons.search, color: cs.primary),
-            suffixIcon: searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    icon: Icon(Icons.close, color: cs.primary),
-                    onPressed: () {
-                      searchController.clear();
-                    },
-                  ),
-            filled: true,
-            fillColor: Colors.transparent,
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          borderRadius: BorderRadius.circular(12),
+          border: Border(
+            left: BorderSide(color: cs.primary.withAlpha(128), width: 8),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget dermaCard(Derma derma) {
-    return Card(
-      elevation: 5,
-      shadowColor: Colors.grey[700],
-      margin: EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      child: Container(
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: PrimPrimaryGradient()),
         child: Padding(
-          padding: const EdgeInsets.all(20.0),
+          padding: const EdgeInsets.only(
+              top: 12.0, bottom: 12.0, left: 16.0, right: 8.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                derma.dermaName,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: CupertinoTheme.of(context).textTheme.textStyle.copyWith(
-                    fontSize: 16, color: Colors.grey[900], letterSpacing: 1.1
-                    // fontFamily: fon, // Custom font
-                    ),
-              ),
-              SizedBox(height: 8),
-              Align(
-                  alignment: Alignment.centerRight,
-                  child: CupertinoTheme(
-                    data: CupertinoThemeData(
-                      primaryColor:
-                          Colors.white, // Change this to your desired color
-                    ),
-                    child: CupertinoButton.filled(
-                        padding:
-                            EdgeInsets.symmetric(vertical: 0, horizontal: 20),
-                        borderRadius:
-                            const BorderRadius.all(Radius.circular(30)),
-                        child: Text(
-                          'Derma',
-                          style: TextStyle(
-                              color: HIGHLIGHT_TEXT_COLOR,
-                              fontWeight: FontWeight.w500),
-                        ),
-                        onPressed: () async {
-                          _searchFocusNode.unfocus();
-                          var result = await showDermaActionSheet(context,
-                              ['Derma Dengan Nama', 'Derma Tanpa Nama']);
-                          if (result == null) {
-                            return;
-                          }
-
-                          await _startDonation(derma, result);
-                        }),
-                  )),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget body() {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _searchFocusNode.unfocus(),
-      child: Scaffold(
-        appBar: PrimAppBar(
-          'Jom Derma',
-        ),
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final mq = MediaQuery.of(context);
-            final double availableHeight =
-                mq.size.height - kToolbarHeight - kBottomNavigationBarHeight;
-            final double availableWidth = mq.size.width;
-
-            double containerHeight = min(availableHeight * 0.23, 250);
-            double cardFontSize = availableWidth < 600 ? 24 : 28;
-
-            containerHeight += (availableHeight < availableWidth)
-                ? (availableHeight * 0.24)
-                : 0;
-
-            return Column(
-              children: [
-                Container(
-                  margin: EdgeInsets.only(top: 5, left: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.blueGrey[50],
-                    border: Border(
-                      bottom: BorderSide(color: PRIMARY_PURPLE, width: 6),
-                      left: BorderSide(color: PRIMARY_PURPLE, width: 1.5),
-                      top: BorderSide(color: PRIMARY_PURPLE, width: 1.5),
-                    ),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(12),
-                      bottomLeft: Radius.circular(12),
-                    ),
-                  ),
-                  height: containerHeight,
-                  child: Column(
+              Row(
+                children: [
+                  Stack(
                     children: [
-                      const SizedBox(height: 10),
-                      if (constraints.maxHeight > constraints.maxWidth)
-                        Text(
-                          'Jenis Derma',
-                          style: TextStyle(
-                            fontSize: cardFontSize,
-                            fontWeight: FontWeight.bold,
-                            color: HIGHLIGHT_TEXT_COLOR,
+                      Container(
+                        decoration: BoxDecoration(
+                            color: cs.primaryContainer,
+                            borderRadius: BorderRadius.circular(6)),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Icon(
+                            donationIcon.icon,
+                            size: 20,
                           ),
                         ),
-                      SizedBox(
-                        height: min(containerHeight * 0.55, 120),
-                        child: ListView.builder(
-                          controller: _scrollController,
-                          scrollDirection: Axis.horizontal,
-                          itemCount: headerList.length +
-                              1 +
-                              (dermaHistoryList.isNotEmpty ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (dermaHistoryList.isNotEmpty && index == 0) {
-                              return animatedTypeCard('Sejarah Derma Anda');
-                            }
-
-                            if (index ==
-                                (dermaHistoryList.isNotEmpty ? 1 : 0)) {
-                              return animatedTypeCard('Semua');
-                            }
-
-                            final headerIndex = index -
-                                1 -
-                                (dermaHistoryList.isNotEmpty ? 1 : 0);
-
-                            return animatedTypeCard(headerList[headerIndex]);
-                          },
-                        ),
-                      ),
+                      )
                     ],
                   ),
+                  const SizedBox(width: 8),
+                  Text(
+                    derma.donationType,
+                    style:
+                        tt.titleMedium!.copyWith(fontWeight: FontWeight.w900),
+                  )
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                derma.dermaName,
+                style: tt.bodyMedium!.copyWith(
+                    color: cs.onSurface.withAlpha(180),
+                    fontWeight: FontWeight.w400,
+                    fontSize: 14),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: ElevatedButton(
+                  onPressed: onDerma,
+                  style: ElevatedButton.styleFrom(
+                    fixedSize: const Size.fromHeight(32),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  child: const Text('Derma'),
                 ),
-                SizedBox(height: constraints.maxHeight * 0.01),
-                searchBar(),
-                SizedBox(height: constraints.maxHeight * 0.01),
-                Expanded(
-                  child: tempDermaList.isEmpty
-                      ? Center(
-                          child: Text(
-                            'Tiada hasil jumpai',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey[600],
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        )
-                      : ListView.builder(
-                          itemCount: tempDermaList.length,
-                          itemBuilder: (context, index) {
-                            return dermaCard(tempDermaList[index]);
-                          },
-                        ),
-                ),
-              ],
-            );
-          },
+              )
+            ],
+          ),
         ),
       ),
     );

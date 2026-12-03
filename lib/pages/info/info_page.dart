@@ -1,8 +1,5 @@
 import 'dart:math';
-
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:prim_derma_app/bloc/auth/login/login_bloc.dart';
 import 'package:prim_derma_app/bloc/info/info_bloc.dart';
@@ -11,8 +8,6 @@ import 'package:prim_derma_app/models/user.dart';
 import 'package:prim_derma_app/pages/widget_tree/home_page.dart';
 import 'package:prim_derma_app/repo/env_variable.dart';
 import 'package:prim_derma_app/widget/message_widget.dart';
-
-import 'package:prim_derma_app/widget/style.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class InfoPage extends StatefulWidget {
@@ -23,29 +18,42 @@ class InfoPage extends StatefulWidget {
 }
 
 class _InfoPageState extends State<InfoPage> {
-  DonationStreak? prim_medal;
-  DonationStreak? sedekah_subuh;
+  late DonationStreak? prim_medal;
+  late DonationStreak? sedekah_subuh;
+  late int donationToday;
   String? code;
+  static const List<String> dailyQuotes = [
+    'Mulakan hari dengan senyuman',
+    'Kebaikan kecil, impak besar',
+    'Kongsi rezeki, semai bahagia',
+    'Sedikit diberi, besar ertinya',
+    'Budi tidak ternilai harganya',
+    'Rezeki dikongsi, berkat menanti',
+    'Ikhlas memberi, manfaat abadi',
+    'Kecil di mata, besar di hati',
 
-  Future<void> logout() async {
-    bool result = await showPrimConfirmationDialog(
-        context, ' LOG OUT ? ', 'Adakah anda pasti untuk logout?');
-    if (result) {
-      BlocProvider.of<LoginBloc>(context).add(LogoutRequested());
-    }
-  }
+    ///
+    'Murah rezeki, tenang di hati',
+    'Setiap sumbangan, seribu makna',
+    'Senyuman anda sedekah terbaik',
+    'Niat yang baik membawa berkat',
+    'Berbuat baiklah tanpa jemu',
+    'Hati yang ikhlas menenangkan',
+    'Indahnya hidup kerana berbakti',
+  ];
+  static const List<String> donationStreakQuotes = [
+    'Mulakan pagi dengan sumbangan',
+    'Satu sumbangan, seribu makna',
+    'Dua sumbangan, makin ceria',
+    'Kebaikan berganda, berkat tiba',
+  ];
 
-  void openPrimWeb() async {
-    Uri uri =Uri.parse(PRIM__PROFILE_URL);
-    var token = await User.retrieveToken();
-    await launchUrl(uri, 
-    mode: LaunchMode.platformDefault,
-   
-    webViewConfiguration: WebViewConfiguration(
-        headers: <String, String>{
-          'Authorization': 'Bearer $token',
-        },
-      ),);
+  List<String> getDailyQuotes({int count = 2}) {
+    final now = DateTime.now();
+    final seed = now.year * 10000 + now.month * 100 + now.day;
+
+    final shuffled = List<String>.from(dailyQuotes)..shuffle(Random(seed));
+    return shuffled.take(count).toList();
   }
 
   @override
@@ -74,6 +82,7 @@ class _InfoPageState extends State<InfoPage> {
           code = state.code;
           prim_medal = DonationStreak.primMedal;
           sedekah_subuh = DonationStreak.sedekahSubuh;
+          donationToday = DonationStreak.donationToday;
         }
 
         setState(() {});
@@ -82,86 +91,15 @@ class _InfoPageState extends State<InfoPage> {
     );
   }
 
-  Widget roundedButton(Widget child, Color color, String label) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              height: 100,
-              width: 100,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: color, // Background color of the circle
-                border: Border.all(
-                  color: color, // Border color
-                  width: 8.0, // Border thickness
-                ),
-              ),
-            ),
-            child,
-          ],
-        ),
-        SizedBox(height: 8.0),
-        Text(label),
-      ],
-    );
-  }
-
-  Widget buildCircularProgressIndicator(DonationStreak? streak, String label) {
-    if (streak == null) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                height: 100,
-                width: 100,
-                child: CircularProgressIndicator(
-                  value: 0,
-                  strokeWidth: 8.0,
-                  backgroundColor: Colors.grey,
-                ),
-              ),
-              Text('0/40'),
-            ],
-          ),
-          SizedBox(height: 8.0),
-          Text(label),
-        ],
-      );
-    }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            SizedBox(
-              height: 100,
-              width: 100,
-              child: CircularProgressIndicator(
-                value: streak.currentStreak / streak.streakDays,
-                strokeWidth: 8.0,
-                backgroundColor: Colors.grey,
-              ),
-            ),
-            Text('${streak.currentStreak}/${streak.streakDays}'),
-          ],
-        ),
-        SizedBox(height: 8.0),
-        Text(label),
-      ],
-    );
-  }
-
   Widget body() {
+    final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final todayQuotes = getDailyQuotes();
+
     return Scaffold(
-      appBar: PrimAppBar("Info Anda"),
+      appBar: AppBar(
+        title: const Text('Profil'),
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           return SingleChildScrollView(
@@ -176,111 +114,60 @@ class _InfoPageState extends State<InfoPage> {
                       // Placeholder for your information
                       if (code != null)
                         Column(
-                          //mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.blueGrey[50],
-                                border: Border(
-                                  bottom: BorderSide(
-                                      color: PRIMARY_PURPLE, width: 6),
-                                  left: BorderSide(
-                                      color: PRIMARY_PURPLE, width: 1.5),
-                                  top: BorderSide(
-                                      color: PRIMARY_PURPLE, width: 1.5),
-                                  right: BorderSide(
-                                      color: PRIMARY_PURPLE, width: 1.5),
-                                ),
-                                borderRadius: BorderRadius.all(
-                                  Radius.circular(12),
-                                ),
-                              ),
-                              height: max(constraints.maxHeight * 0.05,40),
-                              width: constraints.maxWidth * 0.9,
-                              child: Center(
-                                child: Text(
-                                  "Mata Ganjaraan PRiM Anda: ${DonationStreak.prim_point}pts",
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black ),
-                                ),
-                              ),
+                            _PointsIndicator(
+                              points: DonationStreak.prim_point,
                             ),
-                            SizedBox(height: max(constraints.maxHeight * 0.03,30 )),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                buildCircularProgressIndicator(
-                                    prim_medal, 'Prim Medal'),
-                                buildCircularProgressIndicator(
-                                    sedekah_subuh, 'Sedekah Subuh'),
-                              ],
+                            const SizedBox(height: 16),
+                            Text(
+                              'Medal Sedekah',
+                              style: tt.titleLarge,
                             ),
-                            SizedBox(height: constraints.maxHeight * 0.05),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                //roundedButton('Derma hari ini',(){},PRIMARY_GREY,'Derma hari ini'),
-                                roundedButton(
-                                    Text(
-                                      DonationStreak.donationToday.toString(),
-                                      style: TextStyle(
-                                        fontSize: 40,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    PRIMARY_GREY,
-                                    'Derma Hari Ini'),
-                                roundedButton(
-                                    TextButton(
-                                      onPressed: openPrimWeb,
-                                      child: Icon(
-                                        Icons.account_box,
-                                        color: Colors.white,
-                                        size: 60,
-                                      ),
-                                    ),
-                                    PRIMARY_PURPLE,
-                                    'Akaun Saya')
-                              ],
+                            const SizedBox(height: 8),
+                            _ProgressIndicator(
+                              streak: prim_medal,
+                              icon: Icons.workspace_premium_outlined,
+                              label: 'Prim Medal',
+                              quote: todayQuotes[0],
                             ),
-                            SizedBox(height: 10),
+                            _ProgressIndicator(
+                              streak: sedekah_subuh,
+                              icon: Icons.favorite_outline,
+                              label: 'Sedekah Subuh',
+                              quote: todayQuotes[1],
+                            ),
+                            _ProgressIndicator(
+                              todayStreak: donationToday,
+                              label: 'Derma Hari Ini',
+                              quote: donationStreakQuotes[donationToday],
+                            ),
+                            const SizedBox(height: 4),
                           ],
                         )
                       else
-                        Center(
-                          child: PrimButton(
-                            text: 'Aktif Akaun Saya',
-                            color: PRIMARY_PURPLE,
-                            onPressed: openPrimWeb,
+                        Padding(
+                          padding: const EdgeInsets.only(top: 36, bottom: 48),
+                          child: Column(
+                            children: [
+                              Icon(Icons.lock_outline,
+                                  size: 48, color: cs.outline),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Akaun belum diaktifkan',
+                                style: tt.titleMedium,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Aktifkan akaun anda untuk melihat mata ganjaran dan medal sedekah.',
+                                style: tt.bodySmall,
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
                           ),
                         ),
 
-                      Spacer(), // Fills the available space
-
-                      Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Column(
-                          children: [
-                            PrimButton(
-                              text: 'Kemas kini',
-                              color: PRIMARY_GREY,
-                              onPressed: () {
-                                BlocProvider.of<InfoBloc>(context)
-                                    .add(requestInfoData());
-                              },
-                            ),
-                            SizedBox(
-                              height: 20,
-                            ),
-                            PrimButton(
-                              text: '  Log Out  ',
-                              color: SECONDARY_GREEN,
-                              onPressed: logout,
-                            )
-                          ],
-                        ),
-                      ),
+                      _AccountSection(code: code),
                     ],
                   ),
                 ),
@@ -289,6 +176,310 @@ class _InfoPageState extends State<InfoPage> {
           );
         },
       ),
+    );
+  }
+}
+
+class _PointsIndicator extends StatelessWidget {
+  const _PointsIndicator({required this.points});
+
+  final double points;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+
+    final double badgeSize = (screenWidth * 0.24).clamp(76.0, 108.0);
+    final double iconSize = badgeSize * 0.45;
+
+    return Container(
+      decoration: BoxDecoration(
+          color: cs.primaryContainer, borderRadius: BorderRadius.circular(8)),
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mata Ganjaran PRIM Anda',
+                      style: tt.titleMedium!.copyWith(fontFamily: 'serif'),
+                    ),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: points.toString(),
+                            style: tt.headlineLarge,
+                          ),
+                          TextSpan(
+                            text: ' pts',
+                            style: tt.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      'Kumpul mata dari sumbangan anda',
+                      style: tt.labelLarge,
+                    ),
+                  ],
+                ),
+              ),
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  Transform.rotate(
+                    angle: 1.5708,
+                    child: Icon(
+                      Icons.hexagon,
+                      size: badgeSize,
+                      color: const Color(0xFFFFECB4),
+                      shadows: const [
+                        Shadow(
+                          color: Color.fromARGB(64, 0, 0, 0),
+                          offset: Offset(2, -2),
+                          blurRadius: 4,
+                        )
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.emoji_events_outlined,
+                    size: iconSize,
+                  )
+                ],
+              )
+            ],
+          )
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressIndicator extends StatelessWidget {
+  const _ProgressIndicator({
+    this.streak,
+    this.icon,
+    this.todayStreak,
+    required this.label,
+    required this.quote,
+  });
+
+  final DonationStreak? streak;
+  final IconData? icon;
+  final int? todayStreak;
+  final String label;
+  final String quote;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+          color: todayStreak == null ? Colors.white : const Color(0xFFFFF0C9),
+          gradient: todayStreak == null
+              ? null
+              : const LinearGradient(colors: [
+                  Color(0xFFFFE8A9),
+                  Color(0xFFFFF0C9),
+                  Color(0xFFD4B8F0)
+                ], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          border: BoxBorder.all(
+              color: todayStreak == null
+                  ? cs.outline.withAlpha(128)
+                  : Colors.transparent),
+          borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: Row(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              child: Stack(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: const Color(0xFFFFFAE9),
+                    radius: 28,
+                    child: todayStreak == null
+                        ? Icon(
+                            icon,
+                            size: 32,
+                          )
+                        : Text(
+                            todayStreak.toString(),
+                            style: tt.headlineLarge!.copyWith(
+                                fontSize: 32, fontWeight: FontWeight.w600),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: tt.titleMedium!
+                          .copyWith(fontSize: 16, fontWeight: FontWeight.bold)),
+                  todayStreak == null
+                      ? Text(
+                          '${streak?.currentStreak ?? '0'}/${streak?.streakDays ?? '40'} Hari',
+                          style: tt.titleMedium!.copyWith(
+                            color: const Color(0xFFB66D27),
+                            height: 1,
+                            fontSize: 14,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                  Text(
+                    quote,
+                    style: tt.labelSmall!.copyWith(
+                        color: const Color(0xFF54472E),
+                        fontWeight: FontWeight.w400),
+                  ),
+                ],
+              ),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountSection extends StatelessWidget {
+  const _AccountSection({this.code});
+  final String? code;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final lineColor = cs.outline.withAlpha(128);
+
+    Future<void> logout() async {
+      bool result = await showPrimConfirmationDialog(
+          context, ' LOG OUT ? ', 'Adakah anda pasti untuk logout?');
+      if (result && context.mounted) {
+        BlocProvider.of<LoginBloc>(context).add(LogoutRequested());
+      }
+    }
+
+    void openPrimWeb() async {
+      Uri uri = Uri.parse(PRIM__PROFILE_URL);
+      var token = await User.retrieveToken();
+      await launchUrl(
+        uri,
+        mode: LaunchMode.platformDefault,
+        webViewConfiguration: WebViewConfiguration(
+          headers: <String, String>{
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+    }
+
+    Widget accountTile({
+      required IconData leadingIcon,
+      required String title,
+      String? subtitle,
+      required IconData trailingIcon,
+      bool isLogOut = false,
+      required VoidCallback action,
+    }) {
+      return Column(
+        children: [
+          ListTile(
+            minTileHeight: 68,
+            visualDensity: VisualDensity.comfortable,
+            leading: CircleAvatar(
+              backgroundColor: cs.primaryContainer,
+              child: Icon(
+                leadingIcon,
+                color: isLogOut ? cs.outline : cs.primary,
+              ),
+            ),
+            title: Text(
+              title,
+              style: tt.titleMedium!.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: isLogOut ? cs.outline : null),
+            ),
+            subtitle: subtitle != null
+                ? Text(
+                    subtitle,
+                    style: tt.labelSmall,
+                  )
+                : null,
+            trailing: Icon(
+              trailingIcon,
+              color: isLogOut ? cs.outline : cs.primary,
+            ),
+            onTap: action,
+          ),
+          isLogOut
+              ? const SizedBox.shrink()
+              : Divider(color: lineColor, height: 0)
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Tetapan',
+          style: tt.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: Colors.white,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            side: BorderSide(color: lineColor),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: [
+              accountTile(
+                leadingIcon: Icons.person_outline,
+                title: code == null ? 'Aktif Akaun Saya' : 'Akaun Saya',
+                subtitle: code == null ? null : 'Lihat dan urus butiran akaun',
+                trailingIcon: Icons.open_in_new,
+                action: openPrimWeb,
+              ),
+              accountTile(
+                leadingIcon: Icons.sync,
+                title: 'Kemas Kini',
+                trailingIcon: Icons.chevron_right_rounded,
+                action: () =>
+                    BlocProvider.of<InfoBloc>(context).add(requestInfoData()),
+              ),
+              accountTile(
+                leadingIcon: Icons.logout_rounded,
+                title: 'Log Keluar',
+                trailingIcon: Icons.chevron_right_rounded,
+                isLogOut: true,
+                action: logout,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
