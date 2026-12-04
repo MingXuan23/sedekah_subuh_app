@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -10,18 +11,25 @@ final ValueNotifier<bool> pendingRandomAnonDonationNotifier =
     ValueNotifier(false);
 
 class NotificationService {
+  static const int _dailyReminderId = 0;
+
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
-  Future<void> init() async {
+  Future<bool> init() async {
     tzdata.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('Asia/Kuala_Lumpur'));
 
     const androidSettings = AndroidInitializationSettings('notification_icon');
-    const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+    const iosSettings = IOSInitializationSettings(
+      // Request explicitly after initialization so the result can be handled.
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+      defaultPresentAlert: true,
+      defaultPresentBanner: true,
+      defaultPresentList: true,
+      defaultPresentSound: true,
     );
 
     await _plugin.initialize(
@@ -33,6 +41,23 @@ class NotificationService {
       onDidReceiveBackgroundNotificationResponse: _onBackgroundTap,
     );
 
+    return _requestPermissions();
+  }
+
+  Future<bool> _requestPermissions() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+      return true;
+    }
+
+    final iosPlugin = _plugin.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+
+    return await iosPlugin?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        ) ??
+        false;
     final launchDetails = await _plugin.getNotificationAppLaunchDetails();
     if (launchDetails?.didNotificationLaunchApp == true &&
         launchDetails?.notificationResponse != null) {
@@ -46,7 +71,7 @@ class NotificationService {
   Future<void> _scheduleDailyReminder({int hour = 6, int minute = 0}) async {
     final scheduledFor = _nextInstanceOf(hour, minute);
     await _plugin.zonedSchedule(
-      id: 0,
+      id: _dailyReminderId,
       title: 'Peluang Sedekah Subuh',
       body: 'Tunaikan segera sehingga 7:30 pagi',
       scheduledDate: scheduledFor,
@@ -58,7 +83,14 @@ class NotificationService {
           importance: Importance.high,
           priority: Priority.high,
         ),
-        iOS: DarwinNotificationDetails(),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBanner: true,
+          presentList: true,
+          presentSound: true,
+          threadIdentifier: 'daily_reminder',
+          interruptionLevel: InterruptionLevel.active,
+        ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
